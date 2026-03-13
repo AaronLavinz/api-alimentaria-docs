@@ -1,0 +1,239 @@
+openapi: 3.0.0
+info:
+  title: API Gestión de Alérgenos
+  description: API profesional para la gestión de alérgenos en hostelería.
+  version: 1.0.0
+servers:
+  - url: https://api.alimentaria.lavinz.net
+    description: Servidor Mock (VPS Real)
+  - url: http://localhost:8080
+    description: Servidor Local (Desarrollo Spring Boot)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Allergen:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+
+    Ingredient:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        allergens:
+          type: array
+          items:
+            $ref: '#/components/schemas/Allergen'
+
+    Dish:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        ingredients:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string }
+        allergens:
+          type: array
+          items:
+            $ref: '#/components/schemas/Allergen'
+
+    Error:
+      type: object
+      properties:
+        error: { type: string, example: "Mensaje de error descriptivo" }
+
+paths:
+  /v1/auth/register:
+    post:
+      summary: Registrar un nuevo usuario
+      tags: [Autenticación]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, example: "Restaurante La Vinz" }
+                email: { type: string, example: "chef@lavinz.net" }
+                password: { type: string, example: "password123" }
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer, example: 1 }
+                  name: { type: string, example: "Restaurante La Vinz" }
+                  email: { type: string, example: "chef@lavinz.net" }
+  
+  /v1/auth/login:
+    post:
+      summary: Iniciar sesión
+      tags: [Autenticación]
+      responses:
+        '200':
+          description: Login exitoso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string, example: "eyJhbGciOiJIUzI1NiIsInR5c..." }
+
+  /v1/allergens:
+    get:
+      summary: Listar los 14 alérgenos obligatorios
+      tags: [Alérgenos]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista maestra de alérgenos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Allergen'
+              example:
+                - { id: 1, name: "Gluten" }
+                - { id: 2, name: "Crustáceos" }
+                - { id: 3, name: "Huevos" }
+                - { id: 4, name: "Pescado" }
+                - { id: 5, name: "Cacahuetes" }
+                - { id: 6, name: "Soja" }
+                - { id: 7, name: "Lácteos" }
+                - { id: 8, name: "Frutos de cáscara" }
+                - { id: 9, name: "Apio" }
+                - { id: 10, name: "Mostaza" }
+                - { id: 11, name: "Sésamo" }
+                - { id: 12, name: "Dióxido de azufre y sulfitos" }
+                - { id: 13, name: "Altramuces" }
+                - { id: 14, name: "Moluscos" }
+
+  /v1/ingredients:
+    get:
+      summary: Listar ingredientes del usuario
+      tags: [Ingredientes]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de ingredientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ingredient'
+              example:
+                - id: 101
+                  name: "Pan de Hamburguesa con Sésamo"
+                  allergens: [{id: 1, name: "Gluten"}, {id: 11, name: "Sésamo"}]
+                - id: 102
+                  name: "Salsa César Comercial"
+                  allergens: [{id: 3, name: "Huevos"}, {id: 4, name: "Pescado"}, {id: 7, name: "Lácteos"}, {id: 10, name: "Mostaza"}]
+                - id: 103
+                  name: "Tofu Marinado"
+                  allergens: [{id: 6, name: "Soja"}]
+                - id: 104
+                  name: "Langostinos Tigre"
+                  allergens: [{id: 2, name: "Crustáceos"}]
+                - id: 105
+                  name: "Nueces de California"
+                  allergens: [{id: 8, name: "Frutos de cáscara"}]
+                - id: 106
+                  name: "Vino Blanco de Cocina"
+                  allergens: [{id: 12, name: "Dióxido de azufre y sulfitos"}]
+
+  /v1/dishes:
+    get:
+      summary: Listar platos del usuario
+      tags: [Platos]
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Lista de platos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dish'
+              example:
+                - id: 501
+                  name: "Hamburguesa Gourmet Completa"
+                  ingredients: [{id: 101, name: "Pan de Hamburguesa"}, {id: 102, name: "Salsa César"}]
+                  allergens: [{id: 1, name: "Gluten"}, {id: 3, name: "Huevos"}, {id: 4, name: "Pescado"}, {id: 7, name: "Lácteos"}, {id: 10, name: "Mostaza"}, {id: 11, name: "Sésamo"}]
+                - id: 502
+                  name: "Ensalada Vegana de Tofu y Nueces"
+                  ingredients: [{id: 103, name: "Tofu Marinado"}, {id: 105, name: "Nueces"}]
+                  allergens: [{id: 6, name: "Soja"}, {id: 8, name: "Frutos de cáscara"}]
+                - id: 503
+                  name: "Risotto de Langostinos al Vino"
+                  ingredients: [{id: 104, name: "Langostinos"}, {id: 106, name: "Vino Blanco"}]
+                  allergens: [{id: 2, name: "Crustáceos"}, {id: 12, name: "Dióxido de azufre y sulfitos"}]
+
+  # Los demás endpoints (POST, PUT, DELETE) se mantienen igual que antes...
+  /v1/ingredients/{id}:
+    put:
+      summary: Editar ingrediente
+      tags: [Ingredientes]
+      parameters: [{in: path, name: id, required: true, schema: {type: integer}}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Ingredient'}
+    delete:
+      summary: Eliminar ingrediente
+      tags: [Ingredientes]
+      parameters: [{in: path, name: id, required: true, schema: {type: integer}}]
+      responses:
+        '204': {description: No Content}
+        '409': {description: Conflict, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
+
+  /v1/dishes/{id}:
+    put:
+      summary: Editar plato
+      tags: [Platos]
+      parameters: [{in: path, name: id, required: true, schema: {type: integer}}]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Dish'}
+    delete:
+      summary: Eliminar plato
+      tags: [Platos]
+      parameters: [{in: path, name: id, required: true, schema: {type: integer}}]
+      responses:
+        '204': {description: No Content}
+
+  /v1/export/pdf:
+    post:
+      summary: Exportar a PDF
+      tags: [Exportación]
+      responses:
+        '200':
+          description: PDF
+          content: {application/pdf: {schema: {type: string, format: binary}}}
